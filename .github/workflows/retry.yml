@@ -1,0 +1,23 @@
+name: retry-oci
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '*/15 * * * *'
+concurrency:
+  group: oci-retry
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OCI_CLI_USER: ${{ secrets.OCI_CLI_USER }}
+      OCI_CLI_TENANCY: ${{ secrets.OCI_CLI_TENANCY }}
+      OCI_CLI_FINGERPRINT: ${{ secrets.OCI_CLI_FINGERPRINT }}
+      OCI_CLI_KEY_CONTENT: ${{ secrets.OCI_CLI_KEY_CONTENT }}
+      OCI_CLI_REGION: ${{ secrets.OCI_CLI_REGION }}
+    steps:
+      - run: pip install oci-cli
+      - name: apply
+        run: |
+          oci resource-manager job create-apply-job --stack-id ocid1.ormstack.oc1.me-riyadh-1.amaaaaaaabq2ojyamm3ezrhxeebb5wnxhjgfp4nrwxvafca4rsq4lh7fjkwq --execution-plan-strategy AUTO_APPROVED --wait-for-state SUCCEEDED --wait-for-state FAILED --query 'data."lifecycle-state"' --raw-output || true
